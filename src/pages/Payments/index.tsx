@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Image,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,6 +11,7 @@ import {
 import { Feather } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import QRCode from 'qrcode';
+import * as Clipboard from 'expo-clipboard';
 
 import { paymentService, PaymentReceiptFile } from '../../services/payments';
 
@@ -143,7 +143,7 @@ const Payments: React.FC = () => {
       );
 
       setPayments(current => current.map(item => item.id === payment.id ? { ...item, ...updated } : item));
-      Alert.alert('Comprovante enviado', 'O arquivo foi salvo na API e ficou disponível para validação do agricultor.');
+      Alert.alert('Comprovante enviado', 'O arquivo foi salvo e a análise por OCR foi solicitada. O agricultor verificará o resultado antes de aprovar.');
     } catch (error) {
       Alert.alert('Erro', 'Não foi possível enviar o comprovante. Verifique se o arquivo é imagem/PDF e se a API está aceitando upload.');
     } finally {
@@ -151,19 +151,19 @@ const Payments: React.FC = () => {
     }
   }, [pickReceiptFile]);
 
-  const copyPix = useCallback((code?: string) => {
-    if (!code) {
+  const copyPix = useCallback(async (code?: string) => {
+    if (!code?.trim()) {
       Alert.alert('Pix indisponível', 'Esta cobrança ainda não possui código Pix Copia e Cola.');
       return;
     }
-    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(code);
-    } else {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const NativeClipboard = require('@react-native-community/clipboard').default;
-      NativeClipboard.setString(code);
+    try {
+      const copied = await Clipboard.setStringAsync(code);
+      if (copied === false) throw new Error('Clipboard não confirmou a cópia');
+      Alert.alert('Copiado', 'Código Pix Copia e Cola copiado.');
+    } catch (error) {
+      console.error('Falha ao copiar código Pix:', error);
+      Alert.alert('Erro ao copiar', 'Não foi possível copiar o código Pix. Tente novamente.');
     }
-    Alert.alert('Copiado', 'Código Pix Copia e Cola copiado.');
   }, []);
 
   useEffect(() => {

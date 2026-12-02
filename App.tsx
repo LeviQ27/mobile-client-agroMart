@@ -15,6 +15,7 @@ import {
 import AppProvider from './src/hooks';
 import { colors } from './src/styles';
 import Routes from './src/routes';
+import { startExpoNotificationBridge } from './src/services/expoNotificationBridge';
 
 if (Platform.OS !== 'web') {
   SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -54,6 +55,8 @@ const App: React.FC = () => {
 
   //   await AsyncStorage.setItem('@Agromart:push_token', pushToken);
   // };
+
+  useEffect(() => startExpoNotificationBridge(), []);
 
   const [fontsLoaded, fontError] = useFonts({
     Montserrat_400Regular,

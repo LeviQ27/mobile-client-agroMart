@@ -1,5 +1,5 @@
 /* eslint-disable camelcase */
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Feather } from '@expo/vector-icons';
 
 import { format } from 'date-fns';
@@ -80,15 +80,14 @@ const ExtractModal: React.FC<ExtractModalProps> = ({
   isVisibleModal,
   extract,
 }) => {
-  const itemsArray:Array<any> = Object.values(extract.itens);
-
-  const products = useMemo((): Product[] => {
-    const parsed = JSON.parse(JSON.stringify(extract.itens));
-
-    return parsed.produtos;
-  }, [extract])  || [];
-
-  console.log('EXTRACTMODAL', extract)
+  const details: any = extract || {};
+  const items: any[] = Array.isArray(details.itens) ? details.itens :
+    Array.isArray(details.itens?.produtos) ? details.itens.produtos : [];
+  const total = Number(details.valor_total ?? details.valor ?? 0);
+  const paid = ['PAGO', 'EM_PREPARO', 'PRONTO', 'ENTREGUE'].includes(String(details.status || '').toUpperCase());
+  const delivered = String(details.status || '').toUpperCase() === 'ENTREGUE' || details.entregue === true;
+  const orderDate = details.created_at || details.createdAt;
+  const validDate = orderDate && !Number.isNaN(new Date(orderDate).getTime());
 
   return (
     <Modal
@@ -113,48 +112,46 @@ const ExtractModal: React.FC<ExtractModalProps> = ({
               </InfoTitle>
               <InfoView>
                 <InfoTitle>Vendedor: </InfoTitle>
-                <InfoText numberOfLines={1}>{extract.loja.nome}</InfoText>
+                <InfoText numberOfLines={1}>{details.loja?.nome || 'Loja não informada'}</InfoText>
               </InfoView>
               <InfoView>
                 <InfoTitle>Data da compra: </InfoTitle>
                 <InfoText numberOfLines={1}>
-                  {format(new Date(extract.created_at), 'dd/MM/yyyy')}
+                  {validDate ? format(new Date(orderDate), 'dd/MM/yyyy') : 'Data indisponível'}
                 </InfoText>
               </InfoView>
               <InfoView>
                 <GreenTitle>Valor: </GreenTitle>
-                <GreenInfo>{priceFormat(itemsArray.reduce((accumulator, item) => {
-  return accumulator + (item.valor * item.quantidade);
-}, 0))}</GreenInfo>
+                <GreenInfo>{priceFormat(total)}</GreenInfo>
               </InfoView>
               <InfoView>
                 <InfoTitle>Pagamento realizado: </InfoTitle>
                 <InfoText numberOfLines={1}>
-                  {extract.pagamento_realizado ? 'sim' : 'não'}
+                  {paid ? 'Sim' : 'Não'}
                 </InfoText>
               </InfoView>
               <InfoView>
                 <InfoTitle>Produto entregue: </InfoTitle>
                 <InfoText numberOfLines={1}>
-                  {extract.pagamento_realizado ? 'sim' : 'não'}
+                  {delivered ? 'Sim' : 'Não'}
                 </InfoText>
               </InfoView>
-               <InfoTitle style={{ marginVertical: 10 }}>{products?.length ? 'Items': ''}</InfoTitle>
-              {products.map(item => (
-                <>
+               <InfoTitle style={{ marginVertical: 10 }}>{items.length ? 'Itens' : ''}</InfoTitle>
+              {items.map((item, index) => (
+                <React.Fragment key={item.id || index}>
                   <InfoView>
                     <InfoTitle>Produto: </InfoTitle>
-                    <InfoText numberOfLines={1}>{item.produto}</InfoText>
+                    <InfoText numberOfLines={1}>{item.nome || item.name || item.produto || 'Produto'}</InfoText>
                   </InfoView>
                   <InfoView>
                     <InfoTitle>Quantidade: </InfoTitle>
-                    <InfoText numberOfLines={1}>{item.quantidade}</InfoText>
+                    <InfoText numberOfLines={1}>{item.quantidade ?? item.quantity ?? 1}</InfoText>
                   </InfoView>
                   <InfoView>
                     <GreenTitle>Valor: </GreenTitle>
-                    <GreenInfo>{priceFormat(item.valor)}</GreenInfo>
+                    <GreenInfo>{priceFormat(Number(item.valor_total ?? item.total ?? item.valor ?? 0))}</GreenInfo>
                   </InfoView>
-                </>
+                </React.Fragment>
               ))}
             </>
           </TouchableWithoutFeedback>

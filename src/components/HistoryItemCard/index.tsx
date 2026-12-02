@@ -48,7 +48,7 @@ const HistoryItemCard: React.FC<HistoryCardProps> = ({
           <InfoView>
             <InfoTitle>Data da compra: </InfoTitle>
             <InfoText numberOfLines={1}>
-              {format(new Date(date), 'dd/MM/yyyy')}
+              {date && !Number.isNaN(new Date(date).getTime()) ? format(new Date(date), 'dd/MM/yyyy') : 'Data indisponível'}
             </InfoText>
           </InfoView>
           <InfoView>

@@ -1,7 +1,8 @@
 /* eslint-disable camelcase */
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
-import { View, FlatList, Linking, Alert, Modal, Text, Image, ScrollView, TouchableOpacity } from 'react-native';
+import { View, FlatList, Linking, Alert, Modal, Text, Image, ScrollView, TouchableOpacity, Animated, DeviceEventEmitter } from 'react-native';
 import initializeApi from '../../services/api';
+import { notificationsService } from '../../services/notifications';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -74,6 +75,7 @@ const getQuantity = (item: any) => Number(item?.quantidade || item?.quantity || 
 
 const StoreDetails: React.FC = () => {
   const [selectedMenu, setSelectedMenu] = useState(0);
+  const scrollY = React.useRef(new Animated.Value(0)).current;
   const [selectedPlan, setSelectedPlan] = useState<any>(null);
   const navigation = useNavigation<StackNavigationProp<NavigationProps>>();
   const [data, setData] = useState<Category[]>([]);
@@ -172,8 +174,26 @@ const StoreDetails: React.FC = () => {
       { text:'Assinar', onPress:async () => {
         try {
           const api=await initializeApi();
-          await api.post('assinaturas/contratar',{planoId:item.id,lojaId:id});
-          setSelectedPlan(null); Alert.alert('Assinatura criada','Abra Meus Pagamentos para pagar a primeira cobrança Pix.');
+          const response = await api.post('assinaturas/contratar',{planoId:item.id,lojaId:id});
+          const result = response.data?.data || {};
+          const valor = Number(result.pagamento?.valor ?? result.assinatura?.valor_por_ciclo ?? item.valor ?? item.value);
+          const valorTexto = Number.isFinite(valor)
+            ? valor.toLocaleString('pt-BR', {style:'currency', currency:'BRL'})
+            : 'da primeira cobrança';
+          // A notificação é registrada no servidor para aparecer no sininho da Home.
+          // Reconsultar confirma que ela também pode ser recuperada pelo cliente.
+          let notificada = Boolean(result.notificacao?.id);
+          if (notificada) {
+            try { await notificationsService.unreadCount(); } catch (_) { /* Não bloquear a assinatura. */ }
+          }
+          DeviceEventEmitter.emit('agromart:notificacoes-atualizadas');
+          setSelectedPlan(null);
+          Alert.alert(
+            'Assinatura realizada!',
+            `Sua assinatura foi criada com sucesso. O valor ${valorTexto} está disponível para pagamento via Pix em Meus Pagamentos.` +
+            (!notificada && result.avisoNotificacao ? '\n\nA notificação não pôde ser registrada; o pagamento continua disponível.' : ''),
+            [{text:'Entendi'}]
+          );
         }catch(e:any){Alert.alert('Erro',e?.response?.data?.error?.message||'Não foi possível contratar este plano.');}
       }}
     ]);
@@ -199,11 +219,17 @@ const StoreDetails: React.FC = () => {
           </ScrollView>
         </View>
       </Modal>
-      <BackHeaderContainer>
-        <BackHeader />
-      </BackHeaderContainer>
+      <Animated.FlatList
+        data={selectedCategory?.data || []}
+        keyExtractor={item => `${item.type}-${item.id}`}
+        onScroll={Animated.event([{nativeEvent:{contentOffset:{y:scrollY}}}],{useNativeDriver:false})}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{paddingBottom:30,flexGrow:1}}
+        ListHeaderComponent={<View>
+          <BackHeaderContainer><BackHeader /></BackHeaderContainer>
       <Header>
-        {banner?.url ? <StoreBanner source={{ uri: banner.url }} /> : null}
+        {banner?.url ? <Animated.View style={{ height: scrollY.interpolate({inputRange:[0,155],outputRange:[180,65],extrapolate:'clamp'}),overflow:'hidden' }}><StoreBanner source={{ uri: banner.url }} /></Animated.View> : null}
         <HeaderContent>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', width: '100%', alignItems: 'flex-start' }}>
             <View style={{ flex: 1, paddingRight: 12 }}>
@@ -235,7 +261,7 @@ const StoreDetails: React.FC = () => {
         </HeaderContent>
       </Header>
 
-      <Content>
+          <Content>
         <View>
           <FlatList
             data={data}
@@ -252,27 +278,15 @@ const StoreDetails: React.FC = () => {
           />
         </View>
 
-        <TitleContainer>
-          <TitleMenu>{selectedCategory?.title || 'Itens'}</TitleMenu>
-        </TitleContainer>
-
-        <FlatList
-          data={selectedCategory?.data || []}
-          keyExtractor={item => `${item.type}-${item.id}`}
-          ListEmptyComponent={() => (
-            <SubTitle style={{ padding: 16 }}>Nenhum item cadastrado nesta aba.</SubTitle>
-          )}
-          renderItem={({ item }) => (
-            <ProductCard
-              image={item.image}
-              name={item.name}
-              quantity={item.quantity}
-              value={item.value}
-              onPress={() => handleItemPress(item)}
-            />
-          )}
-        />
-      </Content>
+            <TitleContainer><TitleMenu>{selectedCategory?.title || 'Itens'}</TitleMenu></TitleContainer>
+          </Content>
+        </View>}
+        ListEmptyComponent={<SubTitle style={{padding:16}}>Nenhum item cadastrado nesta aba.</SubTitle>}
+        renderItem={({item}) => <View style={{paddingHorizontal:18}}><ProductCard
+          image={item.image} name={item.name} quantity={item.quantity} value={item.value}
+          onPress={() => handleItemPress(item)}
+        /></View>}
+      />
     </Container>
   );
 };

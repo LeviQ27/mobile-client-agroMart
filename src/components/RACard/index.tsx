@@ -17,7 +17,7 @@ const RACard: React.FC<RACardProps> = ({
       <CardMask>
         <CityText>{name}</CityText>
       </CardMask>
-      <CityImage source={{ uri: photo }} />
+      {!!photo?.trim() && <CityImage source={{ uri: photo.trim() }} />}
     </CardCity>
   );
 };

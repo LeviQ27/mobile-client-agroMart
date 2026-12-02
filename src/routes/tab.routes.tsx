@@ -3,6 +3,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Feather } from '@expo/vector-icons';
 
 import Home from '../pages/Home';
+import HomeNotificationsBell from '../components/HomeNotificationsBell';
 import Search from '../pages/Search';
 import Profile from '../pages/Profile';
 import History from '../pages/History';
@@ -13,6 +14,7 @@ const Tab = createBottomTabNavigator();
 const TabRoutes: React.FC = () => (
   <Tab.Navigator
     initialRouteName="Home"
+    screenOptions={{ headerShown: false }}
     // @ts-ignore
     tabBarOptions={{
       activeTintColor: '#00AA95',
@@ -23,11 +25,15 @@ const TabRoutes: React.FC = () => (
     <Tab.Screen
       name="Home"
       component={Home}
-      options={{
+      options={({ navigation }) => ({
+        headerShown: true,
+        title: 'Home',
+        headerTitleAlign: 'left',
+        headerRight: () => <HomeNotificationsBell onPress={() => navigation.getParent()?.navigate('Notifications')} />,
         tabBarIcon: ({ color, size }) => (
           <Feather name="home" size={size} color={color} />
         ),
-      }}
+      })}
     />
     <Tab.Screen
       name="Search"

@@ -84,7 +84,7 @@ const History: React.FC = () => {
   }, [user]);
 
   useFocusEffect(loadHistory);
-  console.log('HISTORY', history)
+
   return (
     <Container>
       <Heading>Histórico</Heading>
