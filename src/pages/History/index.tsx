@@ -1,124 +1,69 @@
-/* eslint-disable camelcase */
 import React, { useCallback, useState } from 'react';
 import { ScrollView } from 'react-native-gesture-handler';
 import { useFocusEffect } from '@react-navigation/native';
-import { Text, ActivityIndicator, Alert } from 'react-native';
+import { Text, ActivityIndicator } from 'react-native';
 
-import initializeApi from '../../services/api';
+import { ordersService } from '../../services/orders';
+import { OrderHistoryEntry } from '../../services/orderHistory';
 import { useAuth } from '../../hooks/AuthProvider';
-
 import HistoryItemCard from '../../components/HistoryItemCard';
-
 import { colors } from '../../styles';
-
 import { Container, Content, Heading, HistoryContainer } from './styles';
 
-interface Register {
-  id: string;
-  itens: any;
-  valor: number;
-  entregue: false;
-  tipo_de_entrega: string;
-  loja: {
-    id: string;
-    nome: string;
-    descricao: string;
-    banner: string;
-    tipos_de_entrega: string;
-    contato: string;
-    cnpj: string;
-    usuario: string;
-    extratos: [string];
-    endereco: string;
-    produtos_avulsos: [string];
-    planos: [string];
-    cestas: [string];
-    published_at: string;
-    created_by: string;
-    updated_by: string;
-  };
-  user: {
-    id: string;
-    username: string;
-    email: string;
-    provider: string;
-    password: string;
-    resetPasswordToken: string;
-    confirmationToken: string;
-    confirmed: true;
-    blocked: true;
-    role: string;
-    loja: string;
-    extratos: [string];
-    endereco: string;
-    assinantes: [string];
-    created_by: string;
-    updated_by: string;
-  };
-  pagamento_realizado: false;
-  created_at: string;
-}
-
 const History: React.FC = () => {
-  const [history, setHistory] = useState<Register[]>([]);
+  const [history, setHistory] = useState<OrderHistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
-
+  const [error, setError] = useState('');
   const { user } = useAuth();
+  const userId = user?.id;
 
-  const loadHistory = useCallback(() => {
-    async function load() {
-      setLoading(true);
-
-      try {
-        const api = await initializeApi();
-
-        const { data } = await api.get(`extratoes?user=${user.id}`);
-
-        // This is just a terible workaround because the userId filter is not working and I don't have time to fix it
-        // whoever implemented it didn't test it
-        const filteredData = data.filter((record:any) => record?.user?.id === user.id)
-        
-        setHistory(filteredData);
-      } catch (err) {
-        Alert.alert('Ops', 'Não foi possivel carregar seu histórico');
-      } finally {
-        setLoading(false);
-      }
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    if (!userId) {
+      setHistory([]);
+      setError('');
+      setLoading(false);
+      return () => { active = false; };
     }
 
-    user && load();
-    !user && setLoading(false);
-  }, [user]);
+    setLoading(true);
+    setError('');
+    ordersService.listMine()
+      .then(pedidos => { if (active) setHistory(pedidos); })
+      .catch(() => {
+        if (active) {
+          setHistory([]);
+          setError('Não foi possível consultar seus pedidos. Verifique a conexão e tente novamente.');
+        }
+      })
+      .finally(() => { if (active) setLoading(false); });
 
-  useFocusEffect(loadHistory);
-  console.log('HISTORY', history)
+    // Impede atualização de tela desmontada ou sessão diferente.
+    return () => { active = false; };
+  }, [userId]));
+
   return (
     <Container>
-      <Heading>Histórico</Heading>
+      <Heading>Meus pedidos</Heading>
       <Content>
-        {loading && (
-          <ActivityIndicator size="large" color={`${colors.secondary}`} />
+        {loading && <ActivityIndicator size="large" color={colors.secondary} />}
+        {!loading && !userId && (
+          <Text>É preciso estar logado para visualizar seus pedidos.</Text>
         )}
-        {!user && !loading && (
-          <Text>É preciso estar logado para visualizar o histórico!</Text>
+        {!loading && userId && Boolean(error) && <Text>{error}</Text>}
+        {!loading && userId && !error && history.length === 0 && (
+          <Text>Você ainda não possui pedidos registrados.</Text>
         )}
-        {user && !loading && (
+        {!loading && userId && !error && history.length > 0 && (
           <ScrollView style={{ width: '100%' }}>
             <HistoryContainer>
               {history.map(item => (
                 <HistoryItemCard
-                  key={item.id}
+                  key={String(item.id)}
                   date={item.created_at}
                   seller={item.loja.nome}
-                  value={(() => {
-
-                    const itemsArray:Array<any> = Object.values(item.itens);
-
-                    return itemsArray.reduce((accumulator, item) => {
-                      return accumulator + (item.valor * item.quantidade);
-                    }, 0)
-                  })()}
-                  extract={item}
+                  value={item.valor_total}
+                  order={item}
                 />
               ))}
             </HistoryContainer>
