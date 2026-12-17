@@ -19,6 +19,7 @@ import {
   SelectCSA,
 } from '../pages';
 import History from '../pages/History';
+import PixPayment from '../pages/PixPayment';
 import { useAuth } from '../hooks/AuthProvider';
 import { colors } from '../styles';
 
@@ -58,6 +59,7 @@ const AppRoutes: React.FC = () => (
     <Stack.Screen name="CreditCardRegister" component={CreditCardRegister} />
     <Stack.Screen name="BillingAddress" component={BillingAddress} />
     <Stack.Screen name="History" component={History} />
+    <Stack.Screen name="PixPayment" component={PixPayment} />
   </Stack.Navigator>
 );
 
