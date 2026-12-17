@@ -1,4 +1,6 @@
 import React, { useCallback, useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
 import { format } from 'date-fns';
 
 import TextButton from '../TextButton';
@@ -19,6 +21,7 @@ export type HistoryCardProps = {
 
 const HistoryItemCard: React.FC<HistoryCardProps> = ({ seller, date, value, order }) => {
   const [isVisibleModal, setIsVisibleModal] = useState(false);
+  const navigation = useNavigation<StackNavigationProp<{ PixPayment: { pedidoId: number } }>>();
   const handleModal = useCallback(() => setIsVisibleModal(visible => !visible), []);
   const validDate = date && !Number.isNaN(new Date(date).getTime());
 
@@ -51,6 +54,9 @@ const HistoryItemCard: React.FC<HistoryCardProps> = ({ seller, date, value, orde
         </HistoryInfo>
         <TextButtonView>
           <TextButton onPress={handleModal}>Ver Detalhes</TextButton>
+          {order.status === 'AGUARDANDO_PAGAMENTO' && (
+            <TextButton onPress={() => navigation.navigate('PixPayment', { pedidoId: order.id })}>Ver Pix</TextButton>
+          )}
         </TextButtonView>
       </Content>
       <ExtractModal

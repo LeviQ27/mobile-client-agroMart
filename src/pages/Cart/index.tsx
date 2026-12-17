@@ -30,7 +30,8 @@ import { ordersService } from '../../services/orders';
 import { StackNavigationProp } from '@react-navigation/stack';
 
 type NavigationProps = {
-  History: undefined, 
+  History: undefined,
+  PixPayment: { pedidoId: number }, 
   AddressForm: undefined
 }
 
@@ -58,19 +59,20 @@ const CartScreen: React.FC = () => {
   const createPedido = async () => {
     if (!storeId) throw new Error('Loja não identificada.');
     if (!cart.length) throw new Error('Adicione produtos antes de confirmar o pedido.');
-    await ordersService.createPedido(
+    const pedido = await ordersService.createPedido(
       storeId,
       cart.map(item => ({ id: item.id, tipo: item.type, quantidade: item.quantity })),
     );
     // Mantém o carrinho em caso de falha; só limpa após confirmação da API.
     cleanUpCart();
+    return pedido;
   };
 
   const handleFinish = async () => {
     setLoading(true);
     try {
-      await createPedido();
-      Alert.alert('Pedido confirmado', 'Seu pedido foi registrado. O acompanhamento ficará disponível no histórico após a integração dessa funcionalidade.');
+      const pedido = await createPedido();
+      navigation.navigate('PixPayment', { pedidoId: pedido.id });
 
       // VOLTAR PARA BILLING ADDRESS QUANDO ARRUMAR PAGAMENTO POR CARTÃO
       // navigation.navigate('BillingAddress');
