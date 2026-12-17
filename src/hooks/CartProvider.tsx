@@ -41,9 +41,13 @@ const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
 
   const addItemToCart = useCallback(
     (item: CartItem, idStore?: number) => {
-      if (idStore) {
+      if (idStore && storeId && idStore !== storeId) {
+        // Uma compra não pode misturar itens de lojas diferentes.
+        setCart([item]);
         setStoreId(idStore);
+        return;
       }
+      if (idStore) setStoreId(idStore);
 
       if (item.quantity === 0) {
         return removeItemToCart(item.id, item.type);
@@ -65,10 +69,10 @@ const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
         ),
       );
     },
-    [cart, removeItemToCart],
+    [cart, storeId, removeItemToCart],
   );
 
-  const cleanUpCart = useCallback(() => setCart([]), []);
+  const cleanUpCart = useCallback(() => { setCart([]); setStoreId(undefined); }, []);
 
   const getTotal = useCallback(() => {
     let total = 0;

@@ -1,5 +1,4 @@
 import initializeApi from './api';
-import { normalizeOrderList, OrderHistoryEntry } from './orderHistory';
 
 export interface PedidoItem {
   id: number;
@@ -14,13 +13,5 @@ export const ordersService = {
       data: { loja, itens, tipo_entrega: 'Receber' },
     });
     return response.data?.data;
-  },
-
-  async listMine(): Promise<OrderHistoryEntry[]> {
-    const api = await initializeApi();
-    // Titularidade verificada no controller da API pela sessão; nenhum userId
-    // recebido do aplicativo deve ser usado como filtro de segurança.
-    const response = await api.get('pedidos/me');
-    return normalizeOrderList(response.data);
   },
 };

@@ -70,7 +70,7 @@ const CartScreen: React.FC = () => {
     setLoading(true);
     try {
       await createPedido();
-      Alert.alert('Pedido confirmado', 'Seu pedido foi registrado. Você pode acompanhar a situação e o valor na aba Meus pedidos.');
+      Alert.alert('Pedido confirmado', 'Seu pedido foi registrado. O acompanhamento ficará disponível no histórico após a integração dessa funcionalidade.');
 
       // VOLTAR PARA BILLING ADDRESS QUANDO ARRUMAR PAGAMENTO POR CARTÃO
       // navigation.navigate('BillingAddress');
