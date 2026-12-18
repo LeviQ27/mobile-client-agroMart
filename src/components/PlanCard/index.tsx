@@ -75,7 +75,7 @@ const PlanCard: React.FC<StoreCardProps> = ({
       ) : (
         <>
           {/* <Image source={{ uri: `${baseURL}${image}` }} /> */}
-          <Image source={{ uri: `${image}` }} />
+          {!!image?.trim() && <Image source={{ uri: image.trim() }} />}
           <InfoContainer>
             <InfoView>
               <InfoTitle>Nome: </InfoTitle>

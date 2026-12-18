@@ -48,7 +48,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
         </ProductInfo>
         <ImageView>
           {/* <ProductImage source={{ uri: `${baseURL}${image}` }} /> */}
-          <ProductImage source={{ uri: `${image}` }} />
+          {!!image?.trim() && <ProductImage source={{ uri: image.trim() }} />}
         </ImageView>
       </Container>
     </TouchableOpacity>

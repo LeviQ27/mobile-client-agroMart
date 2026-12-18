@@ -49,7 +49,7 @@ const CartItemCard: React.FC<CartItemCardProps> = ({
       </IternalContainerLeft>
       <IternalContainerRight>
         {/* <Img source={{ uri: `${baseURL}${photo}` }} /> */}
-        <Img source={{ uri: `${photo}` }} />
+        {!!photo?.trim() && <Img source={{ uri: photo.trim() }} />}
         <PriceText>{priceFormat(price)}</PriceText>
       </IternalContainerRight>
     </Container>

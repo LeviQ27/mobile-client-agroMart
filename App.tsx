@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { StatusBar, View } from 'react-native';
+import { Platform, StatusBar, View } from 'react-native';
 // import * as Notifications from 'expo-notifications';
 // import * as Permissions from 'expo-permissions';
 import { NavigationContainer } from '@react-navigation/native';
@@ -15,8 +15,11 @@ import {
 import AppProvider from './src/hooks';
 import { colors } from './src/styles';
 import Routes from './src/routes';
+import { startExpoNotificationBridge } from './src/services/expoNotificationBridge';
 
-SplashScreen.preventAutoHideAsync(); // Prevent auto-hiding the splash screen
+if (Platform.OS !== 'web') {
+  SplashScreen.preventAutoHideAsync().catch(() => undefined);
+}
 
 const App: React.FC = () => {
   // const updateApp = async () => {
@@ -53,17 +56,19 @@ const App: React.FC = () => {
   //   await AsyncStorage.setItem('@Agromart:push_token', pushToken);
   // };
 
-  const [fontsLoaded] = useFonts({
+  useEffect(() => startExpoNotificationBridge(), []);
+
+  const [fontsLoaded, fontError] = useFonts({
     Montserrat_400Regular,
     Montserrat_300Light,
     Montserrat_700Bold,
   });
 
   useEffect(() => {
-    if (fontsLoaded) {
-      SplashScreen.hideAsync(); // Hide the splash screen once fonts are loaded
+    if (fontsLoaded || fontError) {
+      SplashScreen.hideAsync().catch(() => undefined);
     }
-  }, [fontsLoaded]);
+  }, [fontError, fontsLoaded]);
 
   const TopBar = () => (
     <>
@@ -72,7 +77,7 @@ const App: React.FC = () => {
     </>
   );
 
-  if (!fontsLoaded) {
+  if (!fontsLoaded && !fontError) {
     return null;
   }
 
