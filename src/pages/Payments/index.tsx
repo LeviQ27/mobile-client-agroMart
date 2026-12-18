@@ -1,10 +1,11 @@
 import React, { useCallback, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useAuth } from '../../hooks/AuthProvider';
 import { paymentsService, PaymentSummary, statusLabel } from '../../services/payments';
 import { priceFormat } from '../../utils';
+import { receiptsService, validateReceipt } from '../../services/receipts';
 
 const Payments: React.FC = () => {
   const { user } = useAuth();
@@ -12,6 +13,7 @@ const Payments: React.FC = () => {
   const [rows, setRows] = useState<PaymentSummary[]>([]);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
+  const [sending, setSending] = useState<number | null>(null);
   const userId = user?.id;
 
   const refresh = useCallback(async (active: () => boolean) => {
@@ -27,6 +29,22 @@ const Payments: React.FC = () => {
       }
     } finally { if (active()) setBusy(false); }
   }, []);
+
+  const uploadReceipt = async (paymentId: number) => {
+    if (sending !== null) return;
+    try {
+      const file = await receiptsService.select();
+      if (!file) return;
+      const validation = validateReceipt(file);
+      if (validation) { Alert.alert('Arquivo inválido', validation); return; }
+      setSending(paymentId);
+      await receiptsService.send(paymentId, file);
+      Alert.alert('Comprovante enviado', 'Seu comprovante foi recebido e está aguardando conferência do agricultor.');
+      await refresh(() => true);
+    } catch (err: any) {
+      Alert.alert('Falha no envio', err?.response?.data?.error?.message || err?.message || 'Não foi possível enviar. Tente novamente.');
+    } finally { setSending(null); }
+  };
 
   useFocusEffect(useCallback(() => {
     let mounted = true;
@@ -55,6 +73,15 @@ const Payments: React.FC = () => {
           <Text>Estado: {statusLabel(row.status)}</Text>
           <Text>Recebedor: {row.nome_recebedor || 'Não informado'}</Text>
           <Text style={{ fontWeight: 'bold', color: '#08776C', marginTop: 6 }}>{priceFormat(row.valor)}</Text>
+          {row.status === 'PENDENTE' && (
+            <TouchableOpacity accessibilityRole="button" disabled={sending !== null}
+              onPress={() => uploadReceipt(row.id)}
+              style={{ marginTop: 12, padding: 11, backgroundColor: '#17659C', borderRadius: 8 }}>
+              <Text style={{ color: '#fff', textAlign: 'center' }}>
+                {sending === row.id ? 'Enviando comprovante...' : 'Anexar comprovante (PDF, PNG ou JPG; até 5 MB)'}
+              </Text>
+            </TouchableOpacity>
+          )}
           {row.pedido_id > 0 && row.status === 'PENDENTE' && (
             <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('PixPayment', { pedidoId: row.pedido_id })}
               style={{ marginTop: 12, padding: 11, backgroundColor: '#08776C', borderRadius: 8 }}>
